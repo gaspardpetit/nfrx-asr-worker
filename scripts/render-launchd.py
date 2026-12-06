@@ -61,8 +61,10 @@ def main() -> int:
         "GroupName": args.group,
         "StandardOutPath": str(log_dir / "launchd.stdout.log"),
         "StandardErrorPath": str(log_dir / "launchd.stderr.log"),
-        "KeepAlive": {"SuccessfulExit": False},
-        "PathState": {str(DATA_ROOT): True},
+        "KeepAlive": {
+            "SuccessfulExit": False,
+            "PathState": {str(DATA_ROOT): True},
+        },
         "ThrottleInterval": 30,
         "ExitTimeOut": 30,
     }
