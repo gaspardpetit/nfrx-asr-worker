@@ -49,6 +49,8 @@ def main() -> int:
         "TRANSCRIBE_CONFIG": str(config),
         "NFRX_CONCURRENCY": str(args.concurrency),
         "HF_HUB_CACHE": str(DATA_ROOT / "cache/huggingface/hub"),
+        # Verbatim's model cache currently reads the legacy variable name.
+        "HUGGINGFACE_HUB_CACHE": str(DATA_ROOT / "cache/huggingface/hub"),
         "HF_XET_CACHE": str(DATA_ROOT / "cache/huggingface/xet"),
         "HF_ASSETS_CACHE": str(DATA_ROOT / "cache/huggingface/assets"),
         "TORCH_HOME": str(DATA_ROOT / "cache/torch"),

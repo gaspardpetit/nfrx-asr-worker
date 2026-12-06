@@ -56,7 +56,7 @@ do
     printf 'FAIL invalid plist: %s\n' "$plist" >&2
     failed=1
   fi
-  for key in HF_HUB_CACHE HF_XET_CACHE HF_ASSETS_CACHE TORCH_HOME UV_CACHE_DIR; do
+  for key in HF_HUB_CACHE HUGGINGFACE_HUB_CACHE HF_XET_CACHE HF_ASSETS_CACHE TORCH_HOME UV_CACHE_DIR; do
     if ! plutil -extract EnvironmentVariables."$key" raw "$plist" >/dev/null 2>&1; then
       printf 'FAIL %s lacks %s\n' "$plist" "$key" >&2
       failed=1
