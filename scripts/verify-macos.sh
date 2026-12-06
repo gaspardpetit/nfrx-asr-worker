@@ -62,6 +62,11 @@ do
       failed=1
     fi
   done
+  program_arguments=$(plutil -extract ProgramArguments json -o - "$plist" 2>/dev/null || true)
+  case "$program_arguments" in
+    *run-with-rotating-logs.py*) printf 'ok   rotating logs: %s\n' "$plist" ;;
+    *) printf 'FAIL %s does not use the rotating-log supervisor\n' "$plist" >&2; failed=1 ;;
+  esac
 done
 
 exit "$failed"

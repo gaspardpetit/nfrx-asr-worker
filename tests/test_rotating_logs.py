@@ -1,0 +1,45 @@
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class RotatingLogSupervisorTests(unittest.TestCase):
+    def test_bounds_bursty_stdout_and_stderr(self) -> None:
+        script = Path(__file__).parents[1] / "scripts" / "run-with-rotating-logs.py"
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            stdout_log = directory / "stdout.log"
+            stderr_log = directory / "stderr.log"
+            producer = (
+                "import sys; "
+                "[(print('o' * 80), print('e' * 80, file=sys.stderr)) for _ in range(100)]"
+            )
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(script),
+                    "--stdout-log",
+                    str(stdout_log),
+                    "--stderr-log",
+                    str(stderr_log),
+                    "--max-bytes",
+                    "1024",
+                    "--backups",
+                    "2",
+                    "--",
+                    sys.executable,
+                    "-c",
+                    producer,
+                ],
+                check=True,
+            )
+            for stem in ("stdout.log", "stderr.log"):
+                logs = sorted(directory.glob(f"{stem}*"))
+                self.assertEqual(len(logs), 3)
+                self.assertTrue(all(log.stat().st_size <= 1024 for log in logs))
+
+
+if __name__ == "__main__":
+    unittest.main()

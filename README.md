@@ -46,6 +46,8 @@ Review the rendered file before installing it. Installing under `/Library/Launch
 
 Use one daemon with `worker.concurrency`/`NFRX_CONCURRENCY` by default. If operational isolation requires multiple processes, render each with a unique `--label` and `--log-dir`, and budget memory and total concurrency deliberately.
 
+The rendered service runs through `scripts/run-with-rotating-logs.py`. By default, stdout and stderr rotate at 50 MiB with five archives per stream. Override this deliberately with `--log-max-mb` and `--log-backups` when rendering. Rotation occurs in the supervising process because launchd-owned `StandardOutPath`/`StandardErrorPath` descriptors are not safely rotated by merely renaming their files.
+
 The plist sends Hugging Face, Torch, and uv caches to `/Volumes/Data/cache`. LaunchDaemons do not read shell startup files, so these variables must remain in the service definition. Do not copy a large existing cache blindly: select the ASR model snapshots needed by this deployment, verify them, and migrate or reacquire them as an explicit storage operation.
 
 `config.example.yaml` is safe to commit and copy to the ignored `config.yaml`. `.env.example` documents secret names; the real `.env` is ignored and should be mode `0600`.

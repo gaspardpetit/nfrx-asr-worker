@@ -25,14 +25,16 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--repo", type=Path, default=DEFAULT_REPO)
     p.add_argument("--config", type=Path)
     p.add_argument("--log-dir", type=Path)
+    p.add_argument("--log-max-mb", type=int, default=50)
+    p.add_argument("--log-backups", type=int, default=5)
     p.add_argument("--concurrency", type=int, default=4)
     return p
 
 
 def main() -> int:
     args = parser().parse_args()
-    if args.concurrency < 1:
-        raise SystemExit("--concurrency must be at least 1")
+    if args.concurrency < 1 or args.log_max_mb < 1 or args.log_backups < 1:
+        raise SystemExit("concurrency and log limits must be positive")
     try:
         home = Path(pwd.getpwnam(args.user).pw_dir)
     except KeyError:
@@ -56,11 +58,25 @@ def main() -> int:
         "Label": args.label,
         "WorkingDirectory": str(repo),
         "EnvironmentVariables": environment,
-        "ProgramArguments": ["/usr/bin/make", "run"],
+        "ProgramArguments": [
+            "/usr/bin/python3",
+            str(repo / "scripts/run-with-rotating-logs.py"),
+            "--stdout-log",
+            str(log_dir / "launchd.stdout.log"),
+            "--stderr-log",
+            str(log_dir / "launchd.stderr.log"),
+            "--max-bytes",
+            str(args.log_max_mb * 1024 * 1024),
+            "--backups",
+            str(args.log_backups),
+            "--",
+            "/usr/bin/make",
+            "run",
+        ],
         "UserName": args.user,
         "GroupName": args.group,
-        "StandardOutPath": str(log_dir / "launchd.stdout.log"),
-        "StandardErrorPath": str(log_dir / "launchd.stderr.log"),
+        "StandardOutPath": "/dev/null",
+        "StandardErrorPath": "/dev/null",
         "KeepAlive": {
             "SuccessfulExit": False,
             "PathState": {str(DATA_ROOT): True},
