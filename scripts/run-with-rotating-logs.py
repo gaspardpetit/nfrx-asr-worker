@@ -53,7 +53,8 @@ class RotatingSink:
 
 def pump(source: BinaryIO, sink: RotatingSink) -> None:
     try:
-        while chunk := source.read(65536):
+        read_available = getattr(source, "read1", source.read)
+        while chunk := read_available(65536):
             sink.write(chunk)
     finally:
         sink.close()
