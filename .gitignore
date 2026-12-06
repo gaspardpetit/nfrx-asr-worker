@@ -1,5 +1,9 @@
 ﻿**/__pycache__/*
 .verbatim
 .env
+.env~
 .venv-wsl
 .venv
+config.yaml
+logs/
+*.pid

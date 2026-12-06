@@ -1,0 +1,18 @@
+# Non-secret worker configuration. Copy this file to config.yaml.
+worker:
+  base_url: "https://nfrx.l3ia.ca/"
+  types: "asr.transcribe"
+  max_wait_seconds: 30
+  concurrency: 4
+  once: false
+  log_level: "INFO"
+  backend: "verbatim"
+  strategy: "verbatim"
+  status_progress: true
+
+# Verbatim settings.
+languages: [en, fr]
+diarize: senko
+speakers: auto
+output:
+  formats: [json]

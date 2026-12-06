@@ -2,14 +2,53 @@
 
 ASR transcribe worker for NFRX using Verbatim, plus in-worker speaker embeddings for chunk reconciliation.
 
-Quick start (uv):
-1. On Apple silicon, install the tested ASR environment: `make install`
-2. Update `config.yaml` (or set `TRANSCRIBE_CONFIG=/path/to/config.yaml`)
-3. Run the existing environment without dependency resolution: `make run`
+## Quick start on Apple silicon
+
+Prerequisites are Python 3.10, `uv`, FFmpeg, libsndfile, and PortAudio. With Homebrew:
+
+```sh
+brew install python@3.10 uv ffmpeg libsndfile portaudio
+```
+
+Prepare the Data-volume caches and local configuration, fill in the local credential, install the locked environment, and verify it:
+
+```sh
+./scripts/prepare-macos.sh
+${EDITOR:-vi} .env
+make install
+make test
+make verify-macos
+```
+
+Run the existing environment without resolving or installing dependencies:
+
+```sh
+make run
+```
 
 `requirements-macos-arm64.lock` captures the complete known-working Python 3.10 environment, including pinned Verbatim and Senko Git commits. `make install` is an explicit provisioning or update action. `make run` never installs, resolves, or updates packages and is safe for launchd restarts without network access.
 
 Regenerate the platform lock only as part of a tested dependency update: build and test the candidate environment, freeze it with `uv pip freeze --exclude-editable --strict --python .venv/bin/python`, retain `-e .` for this project, and review the full diff before deployment.
+
+## LaunchDaemon deployment
+
+Render a secret-free plist using host-specific paths and the intended process concurrency:
+
+```sh
+./scripts/render-launchd.py \
+  --output /tmp/com.l3ia.lavery.nfrx-asr-worker.plist \
+  --user "$(id -un)" \
+  --concurrency 4
+plutil -lint /tmp/com.l3ia.lavery.nfrx-asr-worker.plist
+```
+
+Review the rendered file before installing it. Installing under `/Library/LaunchDaemons`, setting root ownership, and bootstrapping or restarting the service are separate administrative actions. The renderer never embeds NFRX or Hugging Face credentials; the worker reads those from its protected local `.env` file.
+
+Use one daemon with `worker.concurrency`/`NFRX_CONCURRENCY` by default. If operational isolation requires multiple processes, render each with a unique `--label` and `--log-dir`, and budget memory and total concurrency deliberately.
+
+The plist sends Hugging Face, Torch, and uv caches to `/Volumes/Data/cache`. LaunchDaemons do not read shell startup files, so these variables must remain in the service definition. Do not copy a large existing cache blindly: select the ASR model snapshots needed by this deployment, verify them, and migrate or reacquire them as an explicit storage operation.
+
+`config.example.yaml` is safe to commit and copy to the ignored `config.yaml`. `.env.example` documents secret names; the real `.env` is ignored and should be mode `0600`.
 
 Notes:
 - Override backend selection with `worker.backend`, `ASR_BACKEND`, or `--backend` using `verbatim`.

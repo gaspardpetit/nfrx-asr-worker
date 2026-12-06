@@ -18,7 +18,7 @@ install-cuda: install
 	uv pip install --python $(PYTHON) torch==2.8.0+cu126 torchvision==0.23.0+cu126 torchaudio==2.8.0+cu126 --index-url https://download.pytorch.org/whl/cu126 --reinstall
 	@echo "Note: if diarization fails with torchcodec/FFmpeg errors, install FFmpeg 4-7 and set FFMPEG_DLL_DIR (Windows) or add ffmpeg to PATH."
 
-.PHONY: install install-verbatim install-cpu install-cuda run
+.PHONY: install install-verbatim install-cpu install-cuda run test verify-macos
 run:
 	@test -x .venv/bin/transcribe-worker || { echo "Missing locked environment; run 'make install' during provisioning." >&2; exit 1; }
 	ASR_BACKEND=verbatim \
@@ -33,6 +33,12 @@ run:
 	DIARIZATION_STRATEGY=senko \
 	VERBATIM_DIARIZE=senko \
 	.venv/bin/transcribe-worker
+
+test:
+	.venv/bin/python -m unittest discover -s tests -v
+
+verify-macos:
+	./scripts/verify-macos.sh
 
 # Auto-fix with Ruff (format + quick fixes)
 .PHONY: fix
