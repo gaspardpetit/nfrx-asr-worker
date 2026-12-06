@@ -45,7 +45,7 @@ def main() -> int:
     log_dir = (args.log_dir or DATA_ROOT / "logs" / args.label).resolve()
     environment = {
         "HOME": str(home),
-        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "PATH": "/opt/homebrew/opt/ffmpeg@7/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
         "TRANSCRIBE_CONFIG": str(config),
         "NFRX_CONCURRENCY": str(args.concurrency),
         "HF_HUB_CACHE": str(DATA_ROOT / "cache/huggingface/hub"),

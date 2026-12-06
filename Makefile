@@ -1,8 +1,12 @@
-PYTHON ?= 3.10
+PYTHON ?= 3.11
 ASR_LOCK ?= requirements-macos-arm64.lock
 FFMPEG_VERSION ?= 7.1.1
 FFMPEG_DIR ?= .ffmpeg
 UNAME_S := $(shell uname -s)
+
+ifeq ($(UNAME_S),Darwin)
+FFMPEG_LIB_DIR ?= $(wildcard /opt/homebrew/opt/ffmpeg@7/lib)
+endif
 
 install:
 	@test -x .venv/bin/python || uv venv --python $(PYTHON) .venv
@@ -21,6 +25,7 @@ install-cuda: install
 .PHONY: install install-verbatim install-cpu install-cuda run test verify-macos
 run:
 	@test -x .venv/bin/transcribe-worker || { echo "Missing locked environment; run 'make install' during provisioning." >&2; exit 1; }
+	$(if $(FFMPEG_LIB_DIR),DYLD_FALLBACK_LIBRARY_PATH="$(FFMPEG_LIB_DIR)$${DYLD_FALLBACK_LIBRARY_PATH:+:$$DYLD_FALLBACK_LIBRARY_PATH}") \
 	ASR_BACKEND=verbatim \
 	WHISPER_DEVICE=mps \
 	VERBATIM_DEVICE=mps \

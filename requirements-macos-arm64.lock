@@ -1,4 +1,4 @@
-# Generated from the known-working Macbilly Apple-silicon Python 3.10 environment.
+# Generated from the known-working Macbilly Apple-silicon Python 3.11 environment.
 # Regenerate deliberately during a tested ASR dependency update.
 -e .
 absl-py==2.4.0
@@ -187,7 +187,7 @@ soundfile==0.14.0
 sox==1.5.0
 soxr==1.1.0
 soynlp==0.0.493
-speechbrain==1.0.3
+speechbrain==1.1.2
 sqlalchemy==2.0.51
 starlette==1.3.1
 submitit==1.5.4
@@ -200,15 +200,15 @@ tokenizers==0.22.2
 tomli==2.4.1
 tomlkit==0.14.0
 toolwrapper==2.1.0
-torch==2.8.0
+torch==2.15.0
 torch-audiomentations==0.12.0
 torch-optimizer==0.1.0
 torch-pitch-shift==1.2.5
 torch-stoi==0.2.3
-torchaudio==2.8.0
+torchaudio==2.11.1
 torchcodec==0.14.0
 torchmetrics==1.9.0
-torchvision==0.23.0
+torchvision==0.29.2
 tqdm==4.67.2
 transformers==4.57.6
 treetable==0.2.6

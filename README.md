@@ -4,10 +4,10 @@ ASR transcribe worker for NFRX using Verbatim, plus in-worker speaker embeddings
 
 ## Quick start on Apple silicon
 
-Prerequisites are Python 3.10, `uv`, FFmpeg, libsndfile, and PortAudio. With Homebrew:
+Prerequisites are Python 3.11, `uv`, FFmpeg 7, libsndfile, and PortAudio. With Homebrew:
 
 ```sh
-brew install python@3.10 uv ffmpeg libsndfile portaudio
+brew install python@3.11 uv ffmpeg@7 libsndfile portaudio
 ```
 
 Prepare the Data-volume caches and local configuration, fill in the local credential, install the locked environment, and verify it:
@@ -26,7 +26,9 @@ Run the existing environment without resolving or installing dependencies:
 make run
 ```
 
-`requirements-macos-arm64.lock` captures the complete known-working Python 3.10 environment, including pinned Verbatim and Senko Git commits. `make install` is an explicit provisioning or update action. `make run` never installs, resolves, or updates packages and is safe for launchd restarts without network access.
+`requirements-macos-arm64.lock` captures the complete Python 3.11 deployment environment, including PyTorch 2.15.0, TorchAudio 2.11.1, SpeechBrain 1.1.2, and pinned Verbatim and Senko Git commits. `make install` is an explicit provisioning or update action. `make run` never installs, resolves, or updates packages and is safe for launchd restarts without network access.
+
+Build a fresh virtual environment when migrating an existing Python 3.10 checkout. Stage and test it separately before replacing the service environment. For Homebrew FFmpeg 7, include `/opt/homebrew/opt/ffmpeg@7/bin` on PATH. The macOS run recipe supplies the matching library directory to TorchCodec.
 
 Regenerate the platform lock only as part of a tested dependency update: build and test the candidate environment, freeze it with `uv pip freeze --exclude-editable --strict --python .venv/bin/python`, retain `-e .` for this project, and review the full diff before deployment.
 
