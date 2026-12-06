@@ -3,9 +3,13 @@
 ASR transcribe worker for NFRX using Verbatim, plus in-worker speaker embeddings for chunk reconciliation.
 
 Quick start (uv):
-1. Install dependencies: `uv sync --extra verbatim`
+1. On Apple silicon, install the tested ASR environment: `make install`
 2. Update `config.yaml` (or set `TRANSCRIBE_CONFIG=/path/to/config.yaml`)
-3. Run `uv run transcribe-worker`
+3. Run the existing environment without dependency resolution: `make run`
+
+`requirements-macos-arm64.lock` captures the complete known-working Python 3.10 environment, including pinned Verbatim and Senko Git commits. `make install` is an explicit provisioning or update action. `make run` never installs, resolves, or updates packages and is safe for launchd restarts without network access.
+
+Regenerate the platform lock only as part of a tested dependency update: build and test the candidate environment, freeze it with `uv pip freeze --exclude-editable --strict --python .venv/bin/python`, retain `-e .` for this project, and review the full diff before deployment.
 
 Notes:
 - Override backend selection with `worker.backend`, `ASR_BACKEND`, or `--backend` using `verbatim`.
