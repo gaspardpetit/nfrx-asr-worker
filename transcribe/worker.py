@@ -12,6 +12,7 @@ import platform
 import re
 import sys
 import time
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from functools import partial
 from types import SimpleNamespace
@@ -1765,7 +1766,9 @@ async def transcribe_handler(
             status_poster.mark_done(job_id)
 
 
-async def run(args: argparse.Namespace) -> int:
+@asynccontextmanager
+async def open_transcription_handler(args: argparse.Namespace):
+    """Set up the ASR handler and its progress client independently of claiming."""
     config_data = _load_config(args.config)
     logging.info("Loaded config file: %s", args.config)
 
@@ -2002,26 +2005,25 @@ async def run(args: argparse.Namespace) -> int:
 
     worker = NfrxJobsWorker(worker_cfg.base_url, auth)
     status_poster: Optional[NfrxStatusPoster] = None
-    if worker_cfg.status_progress:
-        status_poster = NfrxStatusPoster(
-            worker,
-            min_interval_seconds=worker_cfg.status_interval_seconds,
-            min_progress_seconds=worker_cfg.status_min_progress_seconds,
-        )
-        status_poster.start(asyncio.get_running_loop())
-    verbatim_service = (
-        VerbatimService(transcription_cfg, diarization_cfg, source_config, write_config)
-        if verbatim_mods is not None
-        else None
-    )
-    diarization_service = DiarizationService(diarization_cfg, transcription_cfg.device)
-    if worker_cfg.backend == "verbatim" and verbatim_service is None:
-        raise RuntimeError(
-            "The 'verbatim' backend is selected but optional verbatim dependencies are not installed. "
-            "Install them with `uv sync --extra verbatim`."
-        )
     try:
-        types = worker_cfg.types.split(",") if worker_cfg.types else None
+        if worker_cfg.status_progress:
+            status_poster = NfrxStatusPoster(
+                worker,
+                min_interval_seconds=worker_cfg.status_interval_seconds,
+                min_progress_seconds=worker_cfg.status_min_progress_seconds,
+            )
+            status_poster.start(asyncio.get_running_loop())
+        verbatim_service = (
+            VerbatimService(transcription_cfg, diarization_cfg, source_config, write_config)
+            if verbatim_mods is not None
+            else None
+        )
+        diarization_service = DiarizationService(diarization_cfg, transcription_cfg.device)
+        if worker_cfg.backend == "verbatim" and verbatim_service is None:
+            raise RuntimeError(
+                "The 'verbatim' backend is selected but optional verbatim dependencies are not installed. "
+                "Install them with `uv sync --extra verbatim`."
+            )
         effective_concurrency = 1 if worker_cfg.once else worker_cfg.concurrency
         logging.info(
             "worker starting: backend=%s model=%s concurrency=%s",
@@ -2048,10 +2050,22 @@ async def run(args: argparse.Namespace) -> int:
                 worker_cfg.status_watchdog_seconds,
             )
 
+        yield _handle_job, worker, worker_cfg
+    finally:
+        if status_poster:
+            await status_poster.stop()
+        await worker.close()
+
+
+async def run(args: argparse.Namespace) -> int:
+    async with open_transcription_handler(args) as (handler, worker, worker_cfg):
+        types = worker_cfg.types.split(",") if worker_cfg.types else None
+        effective_concurrency = 1 if worker_cfg.once else worker_cfg.concurrency
+
         async def _worker_loop(slot: int) -> None:
             while True:
                 handled = await worker.run_once(
-                    handler=_handle_job,
+                    handler=handler,
                     types=types,
                     max_wait_seconds=worker_cfg.max_wait_seconds,
                 )
@@ -2060,10 +2074,6 @@ async def run(args: argparse.Namespace) -> int:
                     return
 
         await asyncio.gather(*(_worker_loop(slot) for slot in range(effective_concurrency)))
-    finally:
-        if status_poster:
-            await status_poster.stop()
-        await worker.close()
 
 
 def build_parser() -> argparse.ArgumentParser:
