@@ -1,3 +1,5 @@
+# This project is replaced by https://github.com/gaspardpetit/nfrx-workers/
+
 # nfrx-asr-worker
 
 ASR transcribe worker for NFRX using Verbatim, plus in-worker speaker embeddings for chunk reconciliation.
